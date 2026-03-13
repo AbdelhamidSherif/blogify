@@ -1,106 +1,131 @@
 # Blogify
-A modern blog platform where users can create, edit, and manage blog posts easily.
+A modern blog platform where users can create, edit, and manage blog posts efficiently.
 
 ## Overview
 
-Blogify is a minimal blog platform implemented in C# targeting .NET 8. The solution separates responsibilities across layers:
+**Blogify** is a minimal blog platform implemented in **C#** targeting **.NET 8**, designed with **Onion Architecture** principles. The solution cleanly separates responsibilities into four projects:
 
-- `Blog.Domain` — Domain entities, value objects, and enums.
-- `Blog.Infrastructure` — EF Core DbContext, entity configurations, migrations, and database seed logic.
-- `Blog.Application` — Application services and DTOs (business logic boundary).
-- `Blog.Console` — Console app used to run seeding and database initialization for local development.
+- **`Blog.Domain`** — Contains **entities** (e.g., `User`, `Post`, `Comment`) and **Value Objects** (e.g., `Email`) that encapsulate domain rules and ensure data consistency.
+- **`Blog.Application`** — Application layer with **services** and **DTOs**, serving as the boundary for business logic.
+- **`Blog.Infrastructure`** — Implements database interactions using **EF Core Code-First Approach**, including `DbContext`, entity configurations, migrations, and seeding.
+- **`Blog.Console`** — Console host used to run database seeding and initialization during development.
 
 **C# language version:** 12.0  
 **Target framework:** .NET 8
 
+### About Value Objects
+
+Value Objects represent concepts in the domain that have **no identity** but are defined by their **attributes** and **behavior**. For example, an `Email` value object ensures a valid email format and encapsulates equality logic. Using Value Objects improves **domain integrity** and prevents scattered validation logic.
+
+---
+
+## Project Structure
+
+- **Domain Layer (`Blog.Domain`)**
+  - `Entities` — Core domain entities like `User`, `Post`, `Comment`, `Reaction`, and `Follow`.
+  - `ValueObjects` — Immutable types enforcing business rules, e.g., `Email`.
+
+- **Application Layer (`Blog.Application`)**
+  - `Services` — Contains classes for managing users, posts, comments, reactions, and ranking.
+  - `DTOs` — Data Transfer Objects for passing data between layers.
+
+- **Infrastructure Layer (`Blog.Infrastructure`)**
+  - `Configurations` — EF Core entity type configurations.
+  - `Persistence` — Contains `BlogDbContext` (Code-First).
+  - `Migrations` — Database migrations created with Code-First approach.
+  - `Seed` — Database seeding logic.
+
+- **Console Layer (`Blog.Console`)**
+  - Entry point for development tasks like database creation and seeding.
+
+---
+
+## Diagram: Onion Architecture
+
+![Blogify Onion Architecture](./blogify_onion_architecture.png)
+
+*Diagram showing the four layers: Domain (Entities, ValueObjects), Application (DTOs, Services), Infrastructure (Migrations, Configurations, Seeding), Console (Database initialization and seeding). Outer layers depend on inner layers.*
+
+---
+
 ## Prerequisites
 
-To get started with Blogify, ensure you have the following installed:
-
-- Visual Studio 2022 (latest updates) or Visual Studio 2022 Developer Command Prompt
+- Visual Studio 2022 (latest updates) or VS Developer Command Prompt
 - .NET 8 SDK
-- SQL Server LocalDB (for the default local connection string)
-- EF Core CLI tools (optional): 
-  ```sh
-  dotnet tool install --global dotnet-ef
-  ```
+- SQL Server LocalDB (default local connection)
+- EF Core CLI tools (optional):
 
-## Default Connection
-
-The default local connection string used by the console app is defined in `Blog.Console/Program.cs`:
-
-```plaintext
-Server=(localdb)\\mssqllocaldb;Database=BlogDb;Trusted_Connection=True;TrustServerCertificate=True;
+```sh
+dotnet tool install --global dotnet-ef
 ```
 
-For production or CI environments, override the connection string via configuration or environment variables.
+### Default Connection
+
+The default connection string (used by `Blog.Console`) is:
+
+```
+Server=(localdb)\mssqllocaldb;Database=BlogDb;Trusted_Connection=True;TrustServerCertificate=True;
+```
+
+For production, override via configuration or environment variables.
+
+---
 
 ## Build and Run
 
-### Using Visual Studio 2022:
+### Using Visual Studio
 
 1. Open the solution.
 2. Set `Blog.Console` as the startup project.
-3. Run (F5) to execute the console app. It will create the database (if missing) and run seed logic.
+3. Run (F5) to initialize the database and seed data.
 
-### Using dotnet CLI:
+### Using dotnet CLI
+
 ```sh
 dotnet build
 dotnet run --project Blog.Console
 ```
 
+---
+
 ## Migrations
 
-Migrations are located in `Blog.Infrastructure/Migrations`.
+Located in `Blog.Infrastructure/Migrations`.  
+This project uses **Code-First Approach**, so the database schema is generated from your C# classes.
 
-To apply migrations from the command line (run from the solution folder):
+**Apply migrations:**
 
 ```sh
-# Apply migrations using Blog.Console as the startup project so DI/config are available
 dotnet ef database update --project Blog.Infrastructure --startup-project Blog.Console
 ```
 
-To add a migration:
+**Add a migration:**
 
 ```sh
 dotnet ef migrations add <Name> --project Blog.Infrastructure --startup-project Blog.Console
 ```
 
+---
+
 ## Database Seeding
 
-The console application calls the seed helper at startup (see `Blog.Infrastructure.Seed.SeedData`). Running the console app will attempt to seed and ensure the database is created.
-
-## Project Structure
-
-The project is organized into the following structure:
-
-- `Blog.Domain/Entities` — Contains entities such as `User`, `Post`, `Comment`, `Reaction`, `Follow`, and `BaseEntity`.
-- `Blog.Domain/ValueObjects` — Contains value objects like `Email`.
-- `Blog.Application/Services` — Service classes for managing users, posts, comments, reactions, and ranking.
-- `Blog.Application/DTOs` — Data transfer objects used by services.
-- `Blog.Infrastructure/Configurations` — EF entity type configurations.
-- `Blog.Infrastructure/Persistence` — Contains `BlogDbContext`.
-- `Blog.Infrastructure/Migrations` — EF Core migrations.
-- `Blog.Infrastructure/Seed` — Seed logic for populating the database.
-- `Blog.Console` — Console host used in development.
-
-## Coding Standards and Contribution
-
-This repository includes an `.editorconfig` and `CONTRIBUTING.md` to define formatting and contribution rules. Please follow those files exactly when creating pull requests (PRs).
-
-## Tests
-
-Currently, no test projects are included. You can add unit or integration tests under a `tests/` directory and configure CI as needed.
-
-## Troubleshooting
-
-- If LocalDB cannot be reached, update the connection string to point to a reachable SQL Server instance.
-- If migrations fail, ensure `dotnet-ef` is installed and the startup project is specified correctly.
-
-## License
-
-Add license information here (e.g., MIT) or create a `LICENSE` file.
+The console app calls `SeedData` at startup. Running `Blog.Console` will create the database if missing and seed initial data.
 
 ---
 
-For questions about project conventions, run formats, or contributions, see `CONTRIBUTING.md` and `.editorconfig`.
+## Contribution & Coding Standards
+
+Follow the `.editorconfig` and `CONTRIBUTING.md` rules when making changes or submitting PRs.
+
+---
+
+## Tests
+
+No test projects are included yet. You can add unit or integration tests under a `tests/` folder and configure CI as needed.
+
+---
+
+## Troubleshooting
+
+- Update the connection string if LocalDB is unreachable.
+- Ensure `dotnet-ef` is installed and the startup project is correctly specified if migrations fail.
